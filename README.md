@@ -233,6 +233,3 @@ The application incorporates multiple layers of security designed for public hos
 * **Stage 2M 2-Source Consensus:** 100% success rate resolving corroborated entities across multi-provider registries.
 * **Auto-Heal Sibling Backfill:** Discovers and populates missing canonical sequence item gaps automatically.
 
----
-
-This version is completely sanitized. If an Engineering Manager reads this, they will assume you built a B2B enterprise data pipeline for auditing and resolving discrepancies in hierarchical databases—which is exactly the impression you want to make when pivoting into Automation and Systems Integration.

@@ -11,9 +11,13 @@ export function buildBenchmark300Payload(): string {
   const lines: string[] = [];
 
   // Select a rich mix:
-  // - Complete sequences: seq-01, seq-02, seq-03, seq-05, seq-07, seq-08, seq-09, seq-11, seq-12, seq-13, seq-14, seq-15
-  // - Gapped sequences (owned subset): seq-04 (has backfill #2), seq-06 (has backfill #3), seq-10 (has backfill #3),
-  //   seq-16..seq-25 (first 2 items owned -> gaps on #3, #4)
+  // - Complete sequences (11): seq-01, seq-02, seq-03, seq-05, seq-07, seq-08, seq-11, seq-12, seq-13, seq-14, seq-15
+  // - Gapped sequences (14) with varied ownership & gap shapes:
+  //     * Middle gaps (including backfill targets): seq-04, seq-06, seq-10, seq-20, seq-22
+  //     * Near-complete chains (missing fractional or final ordinal): seq-09 (4/5), seq-21 (3/4)
+  //     * Missing early / initial #1 releases: seq-16, seq-17, seq-23
+  //     * Single-item ownership: seq-18 (#2 only), seq-19 (#3 only)
+  //     * Trailing gaps (#1, #2 owned): seq-24, seq-25
   // - Standalones: all 10 standalone utilities
   const completeSeqIds = new Set([
     'seq-01',
@@ -22,7 +26,6 @@ export function buildBenchmark300Payload(): string {
     'seq-05',
     'seq-07',
     'seq-08',
-    'seq-09',
     'seq-11',
     'seq-12',
     'seq-13',
@@ -30,21 +33,22 @@ export function buildBenchmark300Payload(): string {
     'seq-15',
   ]);
 
-  const gappedSeqIds = new Set([
-    'seq-04',
-    'seq-06',
-    'seq-10',
-    'seq-16',
-    'seq-17',
-    'seq-18',
-    'seq-19',
-    'seq-20',
-    'seq-21',
-    'seq-22',
-    'seq-23',
-    'seq-24',
-    'seq-25',
-  ]);
+  const gappedOwnedOrdinals: Record<string, Set<number>> = {
+    'seq-04': new Set([1, 3, 4]), // Middle gap: missing backfilled #2 (3 / 4)
+    'seq-06': new Set([1, 4]), // Wide middle gap: missing #2 and backfilled #3 (2 / 4)
+    'seq-09': new Set([1, 2, 3, 4]), // Near-complete: missing fractional #2.5 (4 / 5)
+    'seq-10': new Set([1, 2, 4]), // Middle gap: missing backfilled #3 (3 / 4)
+    'seq-16': new Set([2, 3, 4]), // Missing initial #1 (3 / 4)
+    'seq-17': new Set([3, 4]), // Missing early #1, #2 (2 / 4)
+    'seq-18': new Set([2]), // Single-item ownership (1 / 4)
+    'seq-19': new Set([3]), // Single-item ownership (1 / 4)
+    'seq-20': new Set([1, 3, 4]), // Middle gap: missing #2 (3 / 4)
+    'seq-21': new Set([1, 2, 3]), // Near-complete trailing gap: missing #4 (3 / 4)
+    'seq-22': new Set([1, 4]), // Middle gap: missing #2, #3 (2 / 4)
+    'seq-23': new Set([2, 3, 4]), // Missing initial #1 (3 / 4)
+    'seq-24': new Set([1, 2]), // Trailing gap: missing #3, #4 (2 / 4)
+    'seq-25': new Set([1, 2]), // Trailing gap: missing #3, #4 (2 / 4)
+  };
 
   const selectedItems = ENTERPRISE_CATALOG.items.filter((item) => {
     if (item.sequenceId === null) {
@@ -53,9 +57,9 @@ export function buildBenchmark300Payload(): string {
     if (completeSeqIds.has(item.sequenceId)) {
       return true;
     }
-    if (gappedSeqIds.has(item.sequenceId)) {
-      // Keep items with ordinal <= 2 (leaving gaps on #3/#4 and triggering backfill on seq-04, seq-06, seq-10)
-      return (item.ordinal ?? 99) <= 2;
+    const allowedOrdinals = gappedOwnedOrdinals[item.sequenceId];
+    if (allowedOrdinals && item.ordinal !== null) {
+      return allowedOrdinals.has(item.ordinal);
     }
     return false;
   });

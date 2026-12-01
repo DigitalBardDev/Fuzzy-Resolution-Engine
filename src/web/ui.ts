@@ -201,7 +201,8 @@ export function renderGapReport(
 export function renderTelemetry(gridEl: HTMLElement, telemetry: TelemetryMetrics): void {
   gridEl.innerHTML = '';
   const stats = [
-    { label: 'Total Execution Time', value: `${telemetry.totalDurationMs.toFixed(1)} ms` },
+    { label: 'Active Engine Latency', value: `${telemetry.totalDurationMs.toFixed(1)} ms` },
+    { label: 'Clarification Modal Wait', value: `${telemetry.clarificationWaitMs.toFixed(1)} ms` },
     { label: 'Stage 1 Hit Rate', value: `${(telemetry.stage1HitRate * 100).toFixed(1)}% (${telemetry.stage1Hits})` },
     { label: 'Stage 1 / Stage 2 Time', value: `${telemetry.stage1DurationMs.toFixed(1)}ms / ${telemetry.stage2DurationMs.toFixed(1)}ms` },
     { label: 'Stage 3 / Stage 4 Time', value: `${telemetry.stage3DurationMs.toFixed(1)}ms / ${telemetry.stage4DurationMs.toFixed(1)}ms` },

@@ -244,4 +244,37 @@ describe('4-Stage Resolution Pipeline, Stage 2M Consensus, Fault Tolerance & Bac
     expect(apexComplete).toBeDefined();
     expect(apexComplete?.missingItems).toHaveLength(0);
   });
+
+  it('excludes human clarification modal wait time from active engine latency telemetry', async () => {
+    // Arrange: deterministic clock that advances 1ms per active tick and 150ms during user modal wait
+    const catalog = createEnterpriseCatalog();
+    const providers = createDeterministicMockProviders();
+    let virtualNow = 1000;
+    const simulatedModalWaitMs = 150;
+    const clock = (): number => {
+      virtualNow += 1;
+      return virtualNow;
+    };
+
+    // Act: homonym payload triggers the async clarification callback
+    const result = await runResolutionPipeline('Sentinel Bootloader', catalog, providers, {
+      now: clock,
+      resolveClarifications: async (requests) => {
+        await Promise.resolve();
+        virtualNow += simulatedModalWaitMs;
+        return requests.map((req) => ({
+          requestId: req.id,
+          action: 'select_originator' as const,
+          selectedOriginator: 'Helios Systems',
+        }));
+      },
+    });
+
+    // Assert: clarificationWaitMs captures the 150ms user wait, while totalDurationMs excludes it
+    expect(result.status).toBe('completed');
+    expect(result.resolvedItems).toHaveLength(1);
+    expect(result.telemetry.clarificationWaitMs).toBeGreaterThanOrEqual(simulatedModalWaitMs);
+    expect(result.telemetry.totalDurationMs).toBeLessThan(simulatedModalWaitMs);
+    expect(result.telemetry.totalDurationMs).toBeGreaterThanOrEqual(0);
+  });
 });

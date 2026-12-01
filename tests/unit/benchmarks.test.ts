@@ -38,6 +38,45 @@ describe('Synthetic Benchmark (300-Item) & Hardened Adversarial Payloads', () =>
     expect(phasesSeen).toEqual(expect.arrayContaining([0, 1, 2, 3, 4]));
   });
 
+  it('produces non-uniform gap shapes in the 300-item benchmark (middle gaps, missing #1, varied owned ratios)', async () => {
+    // Arrange
+    const catalog = createEnterpriseCatalog();
+    const providers = createDeterministicMockProviders();
+
+    // Act
+    const result = await runResolutionPipeline(BENCHMARK_300_PAYLOAD, catalog, providers, {
+      includeFractional: true,
+    });
+    const gapped = result.gapReport.sequencesWithGaps;
+
+    const hasMiddleGap = gapped.some((entry) => {
+      const ownedOrds = entry.ownedItems
+        .map((i) => i.ordinal)
+        .filter((o): o is number => o !== null);
+      const minOwned = Math.min(...ownedOrds);
+      const maxOwned = Math.max(...ownedOrds);
+      return entry.missingItems.some(
+        (m) => m.ordinal !== null && m.ordinal > minOwned && m.ordinal < maxOwned,
+      );
+    });
+
+    const hasMissingInitialRelease = gapped.some((entry) =>
+      entry.missingItems.some((m) => m.ordinal === 1),
+    );
+
+    const hasSingleItemOwnership = gapped.some((entry) => entry.ownedItems.length === 1);
+
+    const distinctOwnedRatios = new Set(
+      gapped.map((entry) => `${entry.ownedItems.length}/${entry.totalCanonical}`),
+    );
+
+    // Assert
+    expect(hasMiddleGap).toBe(true);
+    expect(hasMissingInitialRelease).toBe(true);
+    expect(hasSingleItemOwnership).toBe(true);
+    expect(distinctOwnedRatios.size).toBeGreaterThanOrEqual(3);
+  });
+
   it('handles the hardened adversarial payload safely with zero corrupted insertions and full edge-case coverage', async () => {
     // Arrange
     const catalog = createEnterpriseCatalog();

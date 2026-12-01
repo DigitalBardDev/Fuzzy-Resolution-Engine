@@ -708,6 +708,7 @@ export function buildGapReport(
 function emptyTelemetry(totalInputLines: number, maintenanceModeTripped: boolean): TelemetryMetrics {
   return {
     totalDurationMs: 0,
+    clarificationWaitMs: 0,
     stage1DurationMs: 0,
     stage2DurationMs: 0,
     stage3DurationMs: 0,
@@ -955,8 +956,11 @@ export async function runResolutionPipeline(
   const stage2DurationMs = Math.max(0, now() - s2Start);
 
   // --- Interactive Clarification Resolution (if any homonyms or ambiguous 2M items exist) ---
+  let clarificationWaitMs = 0;
   if (clarificationRequests.length > 0 && options?.resolveClarifications) {
+    const clarifyWaitStart = now();
     const decisions = await options.resolveClarifications(clarificationRequests);
+    clarificationWaitMs = Math.max(0, now() - clarifyWaitStart);
     const decisionById = new Map<string, ClarificationDecision>();
     for (const dec of decisions) {
       decisionById.set(dec.requestId, dec);
@@ -1019,7 +1023,8 @@ export async function runResolutionPipeline(
       telemetry.stage1DurationMs = stage1DurationMs;
       telemetry.stage2DurationMs = stage2DurationMs;
       telemetry.stage3DurationMs = Math.max(0, now() - s3Start);
-      telemetry.totalDurationMs = Math.max(0, now() - pipelineStart);
+      telemetry.clarificationWaitMs = clarificationWaitMs;
+      telemetry.totalDurationMs = Math.max(0, now() - pipelineStart - clarificationWaitMs);
       return {
         status: 'maintenance_mode',
         maintenanceReason: breaker.reason,
@@ -1082,11 +1087,12 @@ export async function runResolutionPipeline(
   });
 
   const stage4DurationMs = Math.max(0, now() - s4Start);
-  const totalDurationMs = Math.max(0, now() - pipelineStart);
+  const totalDurationMs = Math.max(0, now() - pipelineStart - clarificationWaitMs);
 
   const effectiveEvaluated = Math.max(1, lines.length - skippedPureSequences);
   const telemetry: TelemetryMetrics = {
     totalDurationMs,
+    clarificationWaitMs,
     stage1DurationMs,
     stage2DurationMs,
     stage3DurationMs,

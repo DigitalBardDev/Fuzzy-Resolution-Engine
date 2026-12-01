@@ -228,6 +228,7 @@ export interface GapReport {
 
 export interface TelemetryMetrics {
   totalDurationMs: number;
+  clarificationWaitMs: number;
   stage1DurationMs: number;
   stage2DurationMs: number;
   stage3DurationMs: number;

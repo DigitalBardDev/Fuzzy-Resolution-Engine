@@ -1,5 +1,8 @@
 # Project Sequence: Automated Metadata Resolution Engine
 
+[![CI](https://github.com/DigitalBardDev/Fuzzy-Resolution-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/DigitalBardDev/Fuzzy-Resolution-Engine/actions/workflows/ci.yml)
+**[Live Interactive Demo](https://digitalbarddev.github.io/Fuzzy-Resolution-Engine/)**
+
 **Technical Architecture White Paper**
 
 **Project Sequence: Automated Metadata Resolution Engine** is a high-performance Progressive Web Application (PWA) and distributed metadata resolution engine powered by Supabase (`pg_trgm` fuzzy similarity indexing, `pg_net` asynchronous database webhooks, and Deno Edge Functions).
@@ -232,4 +235,38 @@ The application incorporates multiple layers of security designed for public hos
 * **Zero Corrupted Substring Insertions:** Single-word title fragments are never erroneously inserted into the database.
 * **Stage 2M 2-Source Consensus:** 100% success rate resolving corroborated entities across multi-provider registries.
 * **Auto-Heal Sibling Backfill:** Discovers and populates missing canonical sequence item gaps automatically.
+
+---
+
+## 7. Reference Implementation, Verification & Live Demo
+
+This repository ships a clean-room, domain-agnostic TypeScript reference implementation modeling **Enterprise Hardware & Firmware Release Sequences**, a real PostgreSQL 16 (`pg_trgm` + RLS) verification harness, and a static 100% client-side browser demo.
+
+- **Pure TypeScript 4-Stage Engine (`src/engine/`):** Deterministic parser (`parser.ts`), length-aware trigram/Damerau-Levenshtein fuzzy matcher (`fuzzy.ts`), and 4-stage resolution pipeline with Stage 2M consensus, webhook self-healing fallback, `23505` collision handling, 95% daily quota circuit breaker, and Stage 4 sibling backfill (`pipeline.ts`).
+- **Synthetic Enterprise Catalog & Payloads (`src/data/`):** ~120 canonical firmware/hardware items across 25 hierarchical release sequences + standalone utilities, deterministic zero-network mock providers, a 300-item benchmark payload, and a hardened adversarial suite.
+- **PostgreSQL `pg_trgm` & RLS Harness (`db/init.sql`, `docker-compose.yml`, `tests/integration/`):** Real PostgreSQL 16 schema with GiST trigram indexing (`fuzzy_search_entities()`), `UNIQUE (sequence_id, ordinal)` constraint testing (`23505`), and `anon_reader` Row-Level Security lockdown.
+- **Live Interactive Demo (`index.html`, `src/web/`):** Try the full client-side resolution engine in your browser at [https://digitalbarddev.github.io/Fuzzy-Resolution-Engine/](https://digitalbarddev.github.io/Fuzzy-Resolution-Engine/) (zero external calls, zero tracking, zero cookies).
+
+### Local Verification Commands
+
+```bash
+# Install dependencies (Node 24 LTS)
+npm install
+
+# Strict TypeScript type-checking and ESLint
+npm run typecheck
+npm run lint
+
+# Run unit tests (or full suite including Postgres integration)
+npm run test:unit
+npm test
+
+# Optional: start local PostgreSQL 16 (port 5439) for pg_trgm & RLS integration tests
+docker compose up -d
+npm run test:integration
+
+# Launch the interactive browser demo locally
+npm run dev
+```
+
 

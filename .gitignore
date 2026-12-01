@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+test-results/
+.env
+.env.*
+!.env.example
+AGENTS.md
+PLAN.md
+.vscode/
+.DS_Store
+Thumbs.db
